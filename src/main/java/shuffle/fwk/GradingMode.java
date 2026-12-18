@@ -23,6 +23,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -281,5 +282,22 @@ return getConditionalCompare(args, minOrMax, (r) -> r.getHasMegaScore());
    
    public String getDescription() {
       return desc;
+   }
+   
+   @Override
+   public int hashCode() {
+      return Objects.hashCode(key);
+   }
+   
+   @Override
+   public boolean equals(Object obj) {
+      if (this == obj) {
+         return true;
+      }
+      if (!(obj instanceof GradingMode)) {
+         return false;
+      }
+      GradingMode other = (GradingMode) obj;
+      return Objects.equals(key, other.key);
    }
 }
