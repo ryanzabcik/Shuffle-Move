@@ -171,10 +171,10 @@ public class ShuffleModel
    private Stage prevStage = null;
    private GradingMode prevGradingMode = null;
    
-   private boolean resultsCurrent = false;
-   private boolean resultsComputing = false;
-   private SimulationResult selectedResult = null;
-   private TreeSet<SimulationResult> bestResults = null;
+   private volatile boolean resultsCurrent = false;
+   private volatile boolean resultsComputing = false;
+   private volatile SimulationResult selectedResult = null;
+   private volatile TreeSet<SimulationResult> bestResults = null;
    
    private ScheduledExecutorService scheduledExecutor = Executors.newScheduledThreadPool(1);
    private ForkJoinPool forkJoinPool = getNewPool();
@@ -210,6 +210,36 @@ public class ShuffleModel
 
    public void startFakeProcessing() {
       resultsComputing = true;
+   }
+
+   public void stopFakeProcessing() {
+      resultsComputing = false;
+   }
+
+   public SimulationResult getSelectedResultDirect() {
+      return selectedResult;
+   }
+
+   public Collection<SimulationResult> getBestResultsDirect() {
+      return bestResults;
+   }
+
+   public String serializeBoard() {
+      Board board = getBoard();
+      StringBuilder speciesCsv = new StringBuilder();
+      StringBuilder frozenCsv = new StringBuilder();
+      for (int r = 1; r <= Board.NUM_ROWS; r++) {
+         for (int c = 1; c <= Board.NUM_COLS; c++) {
+            if (speciesCsv.length() > 0) {
+               speciesCsv.append(',');
+               frozenCsv.append(',');
+            }
+            Species s = board.getSpeciesAt(r, c);
+            speciesCsv.append(s == null ? Species.AIR.getName() : s.getName());
+            frozenCsv.append(board.isFrozenAt(r, c));
+         }
+      }
+      return "BOARD " + speciesCsv.toString() + "|" + frozenCsv.toString();
    }
    
    protected void checkLocaleConfig() {
@@ -1041,6 +1071,63 @@ public class ShuffleModel
       return changed;
    }
    
+   public boolean doSelectedMoveQuiet(List<Integer> expectedMove) {
+      if (resultsComputing) {
+         return false;
+      }
+      SimulationResult target = selectedResult;
+      if (expectedMove != null && !expectedMove.isEmpty()) {
+         if (target == null || !expectedMove.equals(target.getMove())) {
+            target = null;
+            if (bestResults != null) {
+               for (SimulationResult r : bestResults) {
+                  if (expectedMove.equals(r.getMove())) {
+                     target = r;
+                     break;
+                  }
+               }
+            }
+            if (target == null) {
+               return false;
+            }
+         }
+      }
+      if (target == null) {
+         return false;
+      }
+      // capture the current board, and remaining health and moves.
+      Board prevBoard = getBoard();
+      int prevScore = getCurrentScore();
+      int prevMoves = getRemainingMoves();
+      // identify the new state
+      Board newBoard = target.getBoard();
+      int newScore = (int) (Math.max(0, prevScore + target.getNetScore().getAverage()));
+      int newMoves = target.getMove().isEmpty() ? prevMoves : Math.max(prevMoves - 1, 1);
+      // if the state is different,
+      boolean changed = getBoardManager().setBoard(newBoard) || newScore != prevScore || prevMoves != newMoves;
+      if (changed) {
+         // then push the current state to the undo stack
+         undoStack.push(new UndoRedoItem(prevBoard, prevScore, prevMoves));
+         // clear the redo stack of any possible states
+         redoStack.clear();
+         setCurrentScore(newScore);
+         setRemainingMoves(newMoves);
+         if (followSP084defaults && isSpecialStage84(getCurrentStage())) {
+            if (newMoves <= 1) {
+               setGradingMode(getGradingModeManager().getGradingModeValue(SP_084_LAST_MOVE_GRADING_MODE,
+                     getCurrentGradingMode()));
+            } else {
+               setGradingMode(
+                     getGradingModeManager().getGradingModeValue(SP_084_GRADING_MODE, getCurrentGradingMode()));
+            }
+         }
+      }
+      resultsCurrent = false;
+      selectedResult = null;
+      bestResults = null;
+      return changed;
+   }
+
    public boolean undoMove() {
       if (undoStack.isEmpty()) {
          return false;

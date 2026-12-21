@@ -25,6 +25,7 @@ import java.io.InputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -32,10 +33,14 @@ import java.util.Locale;
 import java.util.Observable;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.FileHandler;
 import java.util.logging.Level;
 import java.util.logging.LogManager;
 import java.util.logging.Logger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.swing.JDialog;
 import javax.swing.SwingUtilities;
@@ -56,6 +61,7 @@ import shuffle.fwk.config.manager.ImageManager;
 import shuffle.fwk.config.manager.RosterManager;
 import shuffle.fwk.config.manager.SpeciesManager;
 import shuffle.fwk.config.manager.TeamManager;
+import shuffle.fwk.data.Board;
 import shuffle.fwk.data.Board.Status;
 import shuffle.fwk.data.Effect;
 import shuffle.fwk.data.Species;
@@ -206,14 +212,8 @@ public class ShuffleController extends Observable implements ShuffleViewUser, Sh
                   PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true)) {
 
                   String message = in.readLine();
-
-                  // Interpret the message and trigger the desired function
-                  if ("loadNewBoard".equals(message)) {
-                     String result = loadNewBoard(ctrl);
-                     out.println(result);
-                  } else if ("ping".equals(message)) {
-                  out.println("ok");
-                  }
+                  String response = handleSocketCommand(ctrl, message);
+                  out.println(response);
                }
          }
       } catch (IOException e) {
@@ -225,24 +225,118 @@ public class ShuffleController extends Observable implements ShuffleViewUser, Sh
       }
    }
 
-      private static String loadNewBoard(ShuffleController ctrl) {
-         ctrl.getModel().startFakeProcessing();
-         ctrl.getFrame().getUser().loadAll();
-         LOG.info("processing");
-         while (ctrl.getModel().isProcessing()) {
+   private static final Pattern APPLY_MOVE_PATTERN = Pattern
+         .compile("(\\d+)\\s*,\\s*(\\d+)\\s*->\\s*(\\d+)\\s*,\\s*(\\d+)");
+   private static final long LOAD_BOARD_TIMEOUT_MS = 45000L;
+
+   private static <T> T runOnEdtAndReturn(Callable<T> task) throws Exception {
+      if (SwingUtilities.isEventDispatchThread()) {
+         return task.call();
+      }
+      final AtomicReference<T> resultRef = new AtomicReference<T>();
+      final AtomicReference<Exception> errorRef = new AtomicReference<Exception>();
+      SwingUtilities.invokeAndWait(new Runnable() {
+         @Override
+         public void run() {
             try {
-               Thread.sleep(50);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
+               resultRef.set(task.call());
+            } catch (Exception e) {
+               errorRef.set(e);
             }
-        }
-         if (ctrl.getModel().getCurrentResult() == null) {
-            return "Wrong Board";
-         } else {
-            String b = ctrl.getModel().getCurrentResult().toString();
-            return b;
          }
-     }
+      });
+      if (errorRef.get() != null) {
+         throw errorRef.get();
+      }
+      return resultRef.get();
+   }
+
+   public static String handleSocketCommand(final ShuffleController ctrl, String message) {
+      if (message == null || message.trim().isEmpty()) {
+         return "ERR:empty";
+      }
+      String cmd = message.trim();
+      try {
+         if ("ping".equals(cmd)) {
+            return "ok";
+         } else if ("loadNewBoard".equals(cmd)) {
+            return loadNewBoard(ctrl);
+         } else if ("getBoard".equals(cmd)) {
+            return runOnEdtAndReturn(new Callable<String>() {
+               @Override
+               public String call() {
+                  return ctrl.getModel().serializeBoard();
+               }
+            });
+         } else if (cmd.startsWith("applyMove")) {
+            String args = cmd.substring("applyMove".length()).trim();
+            Matcher m = APPLY_MOVE_PATTERN.matcher(args);
+            if (!m.matches()) {
+               return "ERR:invalid_move";
+            }
+            final List<Integer> expectedMove = Arrays.asList(
+                  Integer.parseInt(m.group(1)),
+                  Integer.parseInt(m.group(2)),
+                  Integer.parseInt(m.group(3)),
+                  Integer.parseInt(m.group(4)));
+            return runOnEdtAndReturn(new Callable<String>() {
+               @Override
+               public String call() {
+                  boolean applied = ctrl.doSelectedMoveQuiet(expectedMove);
+                  return applied ? ("OK " + ctrl.getModel().serializeBoard()) : "ERR:move_not_applied";
+               }
+            });
+         } else if ("getAllResults".equals(cmd)) {
+            return runOnEdtAndReturn(new Callable<String>() {
+               @Override
+               public String call() {
+                  Collection<SimulationResult> results = ctrl.getModel().getBestResultsDirect();
+                  if (results == null || results.isEmpty()) {
+                     return "Wrong Board";
+                  }
+                  StringBuilder sb = new StringBuilder();
+                  for (SimulationResult r : results) {
+                     if (sb.length() > 0) {
+                        sb.append(" | ");
+                     }
+                     sb.append(r.toString().replace('\n', ' '));
+                  }
+                  return sb.toString();
+               }
+            });
+         } else {
+            return "ERR:unknown_command";
+         }
+      } catch (Exception e) {
+         LOG.log(Level.WARNING, "Socket command failed: " + cmd, e);
+         return "ERR:" + e.getClass().getSimpleName();
+      }
+   }
+
+   private static String loadNewBoard(ShuffleController ctrl) {
+      ctrl.getModel().startFakeProcessing();
+      ctrl.loadAllForSocket();
+      LOG.info("processing");
+      long deadline = System.currentTimeMillis() + LOAD_BOARD_TIMEOUT_MS;
+      while (ctrl.getModel().isProcessing() && System.currentTimeMillis() < deadline) {
+         try {
+            Thread.sleep(50);
+         } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            break;
+         }
+      }
+      if (ctrl.getModel().isProcessing()) {
+         ctrl.getModel().stopFakeProcessing();
+         return "ERR:timeout";
+      }
+      SimulationResult currentResult = ctrl.getModel().getSelectedResultDirect();
+      if (currentResult == null) {
+         return "Wrong Board";
+      } else {
+         return currentResult.toString();
+      }
+   }
 
    /**
     * Sets the user home to the given path.
@@ -437,6 +531,26 @@ public class ShuffleController extends Observable implements ShuffleViewUser, Sh
          repaint();
       }
    }
+
+   public boolean loadAllForSocket() {
+      LOG.info(getString(KEY_LOAD_ALL));
+      boolean changed = getModel().loadAllData();
+      if (changed) {
+         getModel().setDataChanged();
+         repaintIfFrameLoaded();
+      } else if (getModel().getSelectedResultDirect() == null) {
+         getModel().computeNow();
+      } else {
+         getModel().stopFakeProcessing();
+      }
+      return changed;
+   }
+
+   private void repaintIfFrameLoaded() {
+      if (frame != null) {
+         repaint();
+      }
+   }
    
    @Override
    public void saveAll() {
@@ -550,6 +664,15 @@ public class ShuffleController extends Observable implements ShuffleViewUser, Sh
          repaint();
          getFrame().toFront();
       }
+   }
+
+   public boolean doSelectedMoveQuiet(List<Integer> expectedMove) {
+      boolean applied = getModel().doSelectedMoveQuiet(expectedMove);
+      if (applied) {
+         LOG.info(getString(KEY_DO_MOVE));
+         repaintIfFrameLoaded();
+      }
+      return applied;
    }
    
    @Override
