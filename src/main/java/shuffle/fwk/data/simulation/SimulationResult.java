@@ -23,6 +23,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -158,10 +159,9 @@ public class SimulationResult {
       this.rightSideGoldScore = this.rightSideGoldScore.add(rightSideGoldScore);
    }
 
-   public SimulationResult getMaxRightSideGoldScore() {
+   public Optional<SimulationResult> getMaxRightSideGoldScore() {
       return flatten(this)
-         .max(Comparator.comparing(SimulationResult::getRightSideGoldScore))
-         .get();
+         .max(Comparator.comparing(SimulationResult::getRightSideGoldScore));
    }
 
    public static Stream<SimulationResult> flatten(SimulationResult node) {

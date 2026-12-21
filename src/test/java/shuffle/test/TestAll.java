@@ -26,12 +26,13 @@ import shuffle.test.fwk.config.manager.DataIntegrityTest;
 import shuffle.test.fwk.data.BoardTest;
 import shuffle.test.fwk.data.PkmTypeTest;
 import shuffle.test.fwk.data.SpeciesTest;
+import shuffle.test.fwk.data.simulation.SimulationResultTest;
 import shuffle.test.fwk.data.simulation.SimulationTaskTest;
 
 @RunWith(Suite.class)
 @Suite.SuiteClasses({ // Make sure this includes all test classes
-      BoardTest.class, PkmTypeTest.class, SpeciesTest.class, SimulationTaskTest.class, DataIntegrityTest.class,
-      GradingModeTest.class })
+      BoardTest.class, PkmTypeTest.class, SpeciesTest.class, SimulationResultTest.class, SimulationTaskTest.class,
+      DataIntegrityTest.class, GradingModeTest.class })
 public class TestAll {
    
 }

@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -251,6 +252,8 @@ public class SimulationCore extends RecursiveAction {
          releaseResources();
       } catch (Exception e) {
          LOG.log(Level.FINE, "Can't simulate because: " + e.getMessage(), e);
+         submitResults(Collections.emptyList());
+         releaseResources();
       }
    }
 
@@ -264,10 +267,10 @@ public class SimulationCore extends RecursiveAction {
          */
          // Find the best child move and make that score increase the parents score.
          // this will make it more likely for the simulator to take that path.
-         SimulationResult bestMove = result.getMaxRightSideGoldScore();
+         SimulationResult bestMove = result.getMaxRightSideGoldScore().orElse(null);
          int i = 2;
-         while(bestMove != null) {
-            result.addRightSideGoldScore(bestMove.getRightSideGoldScore().multiplyBy(1.0/(i++)));
+         while (bestMove != null && bestMove != result) {
+            result.addRightSideGoldScore(bestMove.getRightSideGoldScore().multiplyBy(1.0 / (i++)));
             bestMove = bestMove.getParent();
          }
       });
@@ -533,7 +536,7 @@ public class SimulationCore extends RecursiveAction {
    }
    
    public boolean isCurrent() {
-      return acceptor.getAcceptedId().equals(processUUID);
+      return Objects.equals(acceptor.getAcceptedId(), processUUID);
    }
    
    /**
