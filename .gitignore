@@ -12,3 +12,4 @@ src/shuffle/fwk/ShuffleVersion.java
 /.vscode
 /target
 notes.md
+/debug/
