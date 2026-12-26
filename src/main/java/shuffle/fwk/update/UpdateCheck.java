@@ -27,7 +27,7 @@ import java.io.IOException;
 import java.io.InputStream;
 // import java.io.InputStreamReader;
 // import java.net.MalformedURLException;
-import java.net.URL;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
@@ -222,14 +222,14 @@ public class UpdateCheck implements I18nUser {
       EXECUTOR.submit(new Runnable() {
          @Override
          public void run() {
-            try (InputStream stream = new URL(fileUrl).openStream()) {
+            try (InputStream stream = URI.create(fileUrl).toURL().openStream()) {
                File file = getFile(getZipName(newestVersion));
                Files.copy(stream, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
                LOG.warning(getString(KEY_DOWNLOAD_READY) + " " + file.getAbsolutePath());
                listener.propertyChange(new PropertyChangeEvent(this, PROPERTY_MESSAGE, "",
                      UpdateService.KEY_PLEASE_UNPACK));
                showParentOf(file);
-            } catch (IOException e) {
+            } catch (IOException | IllegalArgumentException e) {
                String ioExceptionString = getString(KEY_GET_IOEXCEPTION, newestVersion);
                LOG.log(Level.SEVERE, ioExceptionString, e);
                LOG.warning(getString(KEY_GET_USEMANUAL));
@@ -253,10 +253,10 @@ public class UpdateCheck implements I18nUser {
    }
    
    private static void saveToFile(String fileName, String fileUrl) {
-      try (InputStream stream = new URL(fileUrl).openStream()) {
+      try (InputStream stream = URI.create(fileUrl).toURL().openStream()) {
          // System.out.println("Saving to path: " + path.getFileName());
          Files.copy(stream, Paths.get(fileName), StandardCopyOption.REPLACE_EXISTING);
-      } catch (IOException e) {
+      } catch (IOException | IllegalArgumentException e) {
          System.out.println("Bad path: " + e.getMessage());
       }
    }

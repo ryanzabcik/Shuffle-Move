@@ -34,8 +34,6 @@ import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Observable;
-import java.util.Observer;
 import java.util.Vector;
 import java.util.logging.Logger;
 
@@ -72,10 +70,12 @@ import shuffle.fwk.service.DisposeAction;
  * @author Andrew Meyers
  *         
  */
-public class MoveChooserService extends BaseService<ShuffleMenuUser>implements I18nUser, Observer {
+public class MoveChooserService extends BaseService<ShuffleMenuUser> implements I18nUser {
    
    /** The logger for this service. */
    private static final Logger LOG = Logger.getLogger(MoveChooserService.class.getName());
+   
+   private final Runnable stateObserver = this::onStateChanged;
    
    // i18n keys
    private static final String KEY_METRIC_LABEL = "text.metric.label";
@@ -238,7 +238,7 @@ public class MoveChooserService extends BaseService<ShuffleMenuUser>implements I
       }
       d.setMinimumSize(MIN_SIZE);
       d.setResizable(preferencesManager.getBooleanValue(KEY_CHOOSER_RESIZE, DEFAULT_RESIZE));
-      getUser().addObserver(this);
+      getUser().addObserver(stateObserver);
       setDialog(d);
    }
    
@@ -346,8 +346,8 @@ public class MoveChooserService extends BaseService<ShuffleMenuUser>implements I
          public void componentMoved(ComponentEvent ev) {
             ConfigManager preferencesManager = getUser().getPreferencesManager();
             Point p = d.getLocation();
-            int x = new Double(p.getX()).intValue();
-            int y = new Double(p.getY()).intValue();
+            int x = p.x;
+            int y = p.y;
             preferencesManager.setEntry(EntryType.INTEGER, KEY_CHOOSER_X, x);
             preferencesManager.setEntry(EntryType.INTEGER, KEY_CHOOSER_Y, y);
             correctPosition(d, x, y, preferencesManager);
@@ -396,7 +396,7 @@ public class MoveChooserService extends BaseService<ShuffleMenuUser>implements I
    
    @Override
    protected void onDispose() {
-      getUser().deleteObserver(this);
+      getUser().deleteObserver(stateObserver);
       ConfigManager preferencesManager = getUser().getPreferencesManager();
       preferencesManager.setEntry(EntryType.BOOLEAN, KEY_CHOOSER_AUTOLAUNCH, false);
    }
@@ -559,12 +559,7 @@ public class MoveChooserService extends BaseService<ShuffleMenuUser>implements I
       }
    }
    
-   /*
-    * (non-Javadoc)
-    * @see java.util.Observer#update(java.util.Observable, java.lang.Object)
-    */
-   @Override
-   public void update(Observable arg0, Object arg1) {
+   private void onStateChanged() {
       shuffleMenuBar.updateAll();
       updateGUI();
    }

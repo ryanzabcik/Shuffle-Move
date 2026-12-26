@@ -8,5 +8,10 @@ And then added two extra functions:
 * Open a Websocket Port to execute the function the function "loadAll" from external source
 * Modified the Roster Menu to Always save
 
+Requires **Java 25 (JDK 25)** and Maven.
+
+To run unit tests:
+`mvn clean test`
+
 To create a version:
-mvn clean package
+`mvn clean package`

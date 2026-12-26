@@ -11,5 +11,6 @@ src/shuffle/fwk/ShuffleVersion.java
 /junit/
 /.vscode
 /target
+/target-eclipse
 notes.md
 /debug/

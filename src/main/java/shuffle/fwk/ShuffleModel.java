@@ -28,6 +28,7 @@ import java.io.OutputStreamWriter;
 import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -1300,9 +1301,9 @@ public class ShuffleModel
          DefaultLogger logger = new DefaultLogger();
          PrintStream ps = null;
          try {
-            ps = new PrintStream(new File("log/bugReportLog.txt").getAbsolutePath());
+            ps = new PrintStream(new File("log/bugReportLog.txt").getAbsolutePath(), StandardCharsets.UTF_8);
             ps.print("");
-         } catch (FileNotFoundException e) {
+         } catch (IOException e) {
             StringWriter sw = new StringWriter();
             e.printStackTrace(new PrintWriter(sw));
             String exceptionDetails = sw.toString();

@@ -72,12 +72,12 @@ public class BaseServiceManager {
          }
       }
       try {
-         ret = c.newInstance();
+         ret = c.getDeclaredConstructor().newInstance();
          SERVICE_TO_USER_MAP.put(ret, user);
          ret.setupGUI(owner);
          ret.launch();
          success = true;
-      } catch (InstantiationException | IllegalAccessException e) {
+      } catch (ReflectiveOperationException e) {
          LOG.severe("Problem creating a new service by class. " + e.getMessage());
       }
       return success;

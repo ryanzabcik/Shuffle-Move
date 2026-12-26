@@ -19,7 +19,6 @@
 package shuffle.fwk.service.roster;
 
 import java.util.Collection;
-import java.util.Observer;
 
 import shuffle.fwk.config.manager.RosterManager;
 import shuffle.fwk.config.provider.EffectManagerProvider;
@@ -41,9 +40,9 @@ public interface EditRosterServiceUser extends ImageManagerProvider, RosterManag
    
    Collection<Species> getCurrentSpecies();
    
-   void addObserver(Observer o);
+   void addObserver(Runnable o);
    
-   void deleteObserver(Observer o);
+   void deleteObserver(Runnable o);
 
    void saveRoster();
 

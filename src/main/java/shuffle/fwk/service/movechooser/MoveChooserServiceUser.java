@@ -18,8 +18,6 @@
 
 package shuffle.fwk.service.movechooser;
 
-import java.util.Observer;
-
 import shuffle.fwk.config.provider.PreferencesManagerProvider;
 import shuffle.fwk.data.simulation.SimulationResult;
 import shuffle.fwk.data.simulation.util.SimulationResultProvider;
@@ -39,7 +37,7 @@ public interface MoveChooserServiceUser extends PreferencesManagerProvider, Grad
    
    void redoMove();
    
-   void addObserver(Observer o);
+   void addObserver(Runnable o);
    
-   void deleteObserver(Observer o);
+   void deleteObserver(Runnable o);
 }

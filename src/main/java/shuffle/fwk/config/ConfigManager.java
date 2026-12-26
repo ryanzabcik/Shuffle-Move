@@ -23,7 +23,7 @@ import java.awt.Font;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -541,7 +541,7 @@ public class ConfigManager {
       if (f != null && f.exists() && f.canRead()) {
          Path path = Paths.get(f.toURI());
          try {
-            ret = new String(Files.readAllBytes(path), Charset.defaultCharset());
+            ret = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
          } catch (IOException e) {
             LOG.log(Level.FINE, "Cannot parse file due to an IOException: ", e);
          }
@@ -640,7 +640,7 @@ public class ConfigManager {
       String result = null;
       if (is != null) {
          try {
-            result = IOUtils.toString(is);
+            result = IOUtils.toString(is, StandardCharsets.UTF_8);
          } catch (IOException e) {
             LOG.log(Level.FINE, "Cannot parse file due to an IOException: ", e);
          } finally {

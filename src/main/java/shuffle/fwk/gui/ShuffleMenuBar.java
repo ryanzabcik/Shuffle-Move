@@ -26,8 +26,8 @@ import java.awt.event.ItemListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowEvent;
 import java.io.IOException;
+import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.URL;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -536,7 +536,7 @@ public class ShuffleMenuBar extends JMenuBar implements I18nUser {
    private void openLink(String url) {
       if (Desktop.isDesktopSupported()) {
          try {
-            Desktop.getDesktop().browse(new URL(url).toURI());
+            Desktop.getDesktop().browse(new URI(url));
          } catch (IOException | URISyntaxException | NullPointerException exception) {
             LOG.severe(getString(KEY_BAD_LINK, exception.getMessage()));
          }

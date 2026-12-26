@@ -292,14 +292,14 @@ public class TeamManager extends ConfigManager {
       String preferredKeys = cm.getStringValue(KEY_PREF_KEYBINDS);
       if (preferredKeys != null) {
          for (char c : preferredKeys.toCharArray()) {
-            secondChoices.add(new Character(c));
+            secondChoices.add(Character.valueOf(c));
          }
       }
       List<Character> lastChoices = new ArrayList<Character>(); // valid list, (by configuration)
       String validKeys = cm.getStringValue(KEY_VALID_KEYBINDS, DEFAULT_KEYBINDS);
       if (validKeys != null) {
          for (char c : validKeys.toCharArray()) {
-            lastChoices.add(new Character(c));
+            lastChoices.add(Character.valueOf(c));
          }
       }
       // Only one entry per choice. Each entry is added by order of preference.

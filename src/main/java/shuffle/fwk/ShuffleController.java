@@ -30,10 +30,10 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Observable;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.FileHandler;
 import java.util.logging.Level;
@@ -82,13 +82,14 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 
 
 /**
  * @author Andrew Meyers
  *
  */
-public class ShuffleController extends Observable implements ShuffleViewUser, ShuffleModelUser, ShuffleFrameUser,
+public class ShuffleController implements ShuffleViewUser, ShuffleModelUser, ShuffleFrameUser,
       SimulationUser, I18nUser {
    /** The log properties file path */
    private static final String LOG_CONFIG_FILE = "config/logger.properties";
@@ -98,7 +99,7 @@ public class ShuffleController extends Observable implements ShuffleViewUser, Sh
    
    static { // Sets look and feel to a nicer version than the default
       try {
-         UIManager.setLookAndFeel("com.sun.java.swing.plaf.nimbus.NimbusLookAndFeel");
+         UIManager.setLookAndFeel("javax.swing.plaf.nimbus.NimbusLookAndFeel");
       } catch (ClassNotFoundException | InstantiationException | IllegalAccessException
             | UnsupportedLookAndFeelException e) {
          LOG.warning("Cannot load NimbusLookAndFeel because: " + e.getMessage());
@@ -136,6 +137,9 @@ public class ShuffleController extends Observable implements ShuffleViewUser, Sh
    private static final String KEY_FONT_SIZE_SCALING = "FONT_SIZE_SCALING";
    private static final String KEY_BORDER_SCALING = "BORDER_SCALING";
    
+   /** Registered UI observers notified on repaint. */
+   private final CopyOnWriteArrayList<Runnable> observers = new CopyOnWriteArrayList<>();
+
    /** The model for this controller. */
    private ShuffleModel model;
    /** The view for this controller. */
@@ -208,8 +212,8 @@ public class ShuffleController extends Observable implements ShuffleViewUser, Sh
          while (true) {
                LOG.info("Connected to the socket port '" + socketPort + "' successfully");
                try (Socket clientSocket = serverSocket.accept();
-                  BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-                  PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true)) {
+                  BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream(), StandardCharsets.UTF_8));
+                  PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true, StandardCharsets.UTF_8)) {
 
                   String message = in.readLine();
                   String response = handleSocketCommand(ctrl, message);
@@ -958,16 +962,32 @@ public class ShuffleController extends Observable implements ShuffleViewUser, Sh
    }
    
    @Override
+   public void addObserver(Runnable o) {
+      if (o != null) {
+         observers.addIfAbsent(o);
+      }
+   }
+   
+   @Override
+   public void deleteObserver(Runnable o) {
+      observers.remove(o);
+   }
+   
+   private void notifyObservers() {
+      for (Runnable o : observers) {
+         o.run();
+      }
+   }
+   
+   @Override
    public void repaint() {
       if (SwingUtilities.isEventDispatchThread()) {
-         setChanged();
          notifyObservers();
          getFrame().repaint();
       } else {
          SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
-               setChanged();
                notifyObservers();
                getFrame().repaint();
             }

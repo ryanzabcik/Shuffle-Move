@@ -36,8 +36,6 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Observable;
-import java.util.Observer;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.function.Function;
@@ -88,8 +86,9 @@ import shuffle.fwk.service.DisposeAction;
  * @author Andrew Meyers
  *
  */
-public class EditRosterService extends BaseService<EditRosterServiceUser> implements I18nUser, MultiListenerUser,
-      Observer {
+public class EditRosterService extends BaseService<EditRosterServiceUser> implements I18nUser, MultiListenerUser {
+   
+   private final Runnable stateObserver = this::update;
    
    private static final String KEY_NONE_SELECTED = "text.noneselected";
    private static final String KEY_SELECTED = "text.selected";
@@ -207,7 +206,7 @@ public class EditRosterService extends BaseService<EditRosterServiceUser> implem
       d.setResizable(true);
       addActionListeners();
       setDialog(d);
-      getUser().addObserver(this);
+      getUser().addObserver(stateObserver);
    }
    
    private int getMinimumWidth() {
@@ -474,7 +473,7 @@ public class EditRosterService extends BaseService<EditRosterServiceUser> implem
    
    @Override
    protected void onDispose() {
-      getUser().deleteObserver(this);
+      getUser().deleteObserver(stateObserver);
       onHide();
    }
    
@@ -820,14 +819,5 @@ public class EditRosterService extends BaseService<EditRosterServiceUser> implem
       List<Predicate<Species>> filters = new ArrayList<Predicate<Species>>();
       filters.add(species -> species.getEffect(myData).canLevel());
       return filters;
-   }
-   
-   /*
-    * (non-Javadoc)
-    * @see java.util.Observer#update(java.util.Observable, java.lang.Object)
-    */
-   @Override
-   public void update(Observable o, Object arg) {
-      update();
    }
 }

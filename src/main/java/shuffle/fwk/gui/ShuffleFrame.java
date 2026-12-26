@@ -195,8 +195,8 @@ public class ShuffleFrame extends JFrame implements I18nUser {
          public void componentMoved(ComponentEvent ev) {
             ConfigManager preferencesManager = getUser().getPreferencesManager();
             Point p = ShuffleFrame.this.getLocation();
-            int x = new Double(p.getX()).intValue();
-            int y = new Double(p.getY()).intValue();
+            int x = p.x;
+            int y = p.y;
             preferencesManager.setEntry(EntryType.INTEGER, KEY_LOCATION_X, x);
             preferencesManager.setEntry(EntryType.INTEGER, KEY_LOCATION_Y, y);
             BaseService.correctPosition(ShuffleFrame.this, x, y, preferencesManager);

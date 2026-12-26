@@ -300,6 +300,10 @@ public class ImageManager extends ConfigManager implements I18nUser {
    }
    
    private BufferedImage getBufferedImage(InputStream is, String path) {
+      if (is == null) {
+         LOG.log(Level.WARNING, getString(KEY_IOE, path));
+         return null;
+      }
       BufferedImage img = null;
       try {
          img = ImageIO.read(is);
