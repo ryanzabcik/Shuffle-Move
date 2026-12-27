@@ -39,6 +39,7 @@ import shuffle.fwk.i18n.I18nUser;
  */
 public class GradingMode implements I18nUser {
    
+   public static final String MEOWTH_END_GAME_KEY = "037MeowthEndGame";
    private static final List<String> DESC_KEYS = Arrays.asList("GOLD", "SCORE", "COMBOS", "DISRUPTIONS", "BLOCKS",
          "PROGRESS", "MOVE", "NOCOIN", "GOLD_THRESHOLD", "COMBOS_THRESHOLD", "RIGHTSIDE_GOLD_SCORE", "SCORE_MEGA_BOOSTED", "HAS_MEGA");
    private static final List<BiFunction<String, String, BiFunction<SimulationResult, SimulationResult, Integer>>> DESC_COMP = Arrays
@@ -278,6 +279,50 @@ return getConditionalCompare(args, minOrMax, (r) -> r.getHasMegaScore());
    
    public Comparator<SimulationResult> getGradingMetric() {
       return metric;
+   }
+
+   public Comparator<SimulationResult> getGradingMetric(int remainingMoves, int remainingHealth) {
+      if (MEOWTH_END_GAME_KEY.equals(key) && remainingMoves <= 1) {
+         return getMeowthEndGameLastMoveMetric(metric, remainingHealth);
+      }
+      return metric;
+   }
+
+   private static Comparator<SimulationResult> getMeowthEndGameLastMoveMetric(
+         Comparator<SimulationResult> baseMetric, int remainingHealth) {
+      final int requiredScore = Math.max(1, remainingHealth);
+      final BiFunction<SimulationResult, SimulationResult, Integer> scoreCompare = getScoreCompare("", null);
+      return (arg0, arg1) -> {
+         int tier0 = getMeowthEndGameLastMoveTier(arg0, requiredScore);
+         int tier1 = getMeowthEndGameLastMoveTier(arg1, requiredScore);
+         if (tier0 != tier1) {
+            return Integer.compare(tier0, tier1);
+         }
+         if (tier0 == 2) {
+            int scoreCmp = scoreCompare.apply(arg0, arg1);
+            if (scoreCmp != 0) {
+               return scoreCmp;
+            }
+         }
+         return baseMetric.compare(arg0, arg1);
+      };
+   }
+
+   private static int getMeowthEndGameLastMoveTier(SimulationResult result, int requiredScore) {
+      NumberSpan score = result.getNetScore();
+      if (score == null) {
+         return 3;
+      }
+      if (score.getMinimum() >= requiredScore) {
+         return 0;
+      }
+      if (score.getAverage() >= requiredScore) {
+         return 1;
+      }
+      if (score.getAverage() > 0) {
+         return 2;
+      }
+      return 3;
    }
    
    public String getDescription() {

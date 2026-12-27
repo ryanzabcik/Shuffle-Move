@@ -991,7 +991,7 @@ public class ShuffleModel
       if (results != null && !results.isEmpty()) {
          SimulationResult firstResult = results.iterator().next();
          if (firstResult != null && firstResult.getID() != null && firstResult.getID().equals(processUUID)) {
-            bestResults = new TreeSet<SimulationResult>(getCurrentGradingMode().getGradingMetric());
+            bestResults = new TreeSet<SimulationResult>(getGradingMetric());
             bestResults.addAll(results);
             selectedResult = bestResults.iterator().next();
             long startTime = selectedResult.getStartTime();
@@ -1390,7 +1390,7 @@ public class ShuffleModel
     * @return
     */
    public Comparator<SimulationResult> getGradingMetric() {
-      return getCurrentGradingMode().getGradingMetric();
+      return getCurrentGradingMode().getGradingMetric(getRemainingMoves(), getRemainingHealth());
    }
    
    public GradingMode getCurrentGradingMode() {
@@ -1402,7 +1402,7 @@ public class ShuffleModel
       if (changed) {
          if (bestResults != null && !bestResults.isEmpty()) {
             Collection<SimulationResult> prev = new ArrayList<SimulationResult>(bestResults);
-            bestResults = new TreeSet<SimulationResult>(getCurrentGradingMode().getGradingMetric());
+            bestResults = new TreeSet<SimulationResult>(getGradingMetric());
             for (SimulationResult result : prev) {
                bestResults.add(result);
             }
